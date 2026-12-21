@@ -1,0 +1,25 @@
+# Core
+pyinstaller>=6.22.3
+
+# Selenium y WebDriver
+selenium>=4.55.0
+webdriver-manager>=4.1.2
+
+# OpenCV
+opencv-python>=5.1.0.95
+
+# Símbolos matemáticos
+sympy==1.14.0
+
+# OCR
+pytesseract>=0.3.13
+pillow>=13.0.0
+
+# Automatización adicional
+pyautogui>=0.9.54
+pymsgbox>=2.0.1
+pytweening>=1.2.0
+pyscreeze>=0.1.21
+
+# Sistema
+pygetwindow>=0.0.9
