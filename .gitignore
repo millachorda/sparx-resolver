@@ -42,3 +42,7 @@ sparx_resolver.log/
 
 # Local config
 .settings.local.json
+
+# Added by cargo
+
+/target
