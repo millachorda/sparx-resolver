@@ -3,56 +3,61 @@
 **⚠️ AVISO LEGAL:** Este proyecto es solo con fines educativos. Usar esta herramienta para evitar el aprendizaje genuino viola los Términos de Servicio de Sparx y las normas académicas.
 
 ## Descripción
-Aplicación .exe que automatiza la resolución de ejercicios de Sparx Mathematics abriendo Google Chrome, detectando la página de ejercicios y resolviendo problemas paso a paso.
+Aplicación .exe que automatiza la detección de pestañas Chrome con Sparx Mathematics usando el DevTools Protocol de Chrome.
 
 ## Características
-- **Auto-login** en Sparx con tus credenciales
-- **Detección automática** de problemas matemáticos
-- **Resolución paso a paso** con explicaciones
-- **Generación de screenshots** de soluciones
+- **HUD minimalista** con modo always-on-top
+- **Detección automática** de pestañas Chrome (CDP port 9222)
+- **Interfaz en español** con emojis modernos
 - **Todo en un .exe** - sin instalación adicional
+- **Sin Selenium/ChromeDriver** - uso directo de CDP
 
 ## Requisitos previos
-1. Tener cuenta en Sparx Mathematics
-2. Google Chrome instalado
-3. Tener cookies de sesión activas (o credenciales)
+1. Google Chrome instalado
+2. Iniciar Chrome con: `chrome.exe --remote-debugging-port=9222`
+3. Navegar a Sparx Mathematics en la pestaña
 
 ## Uso
-1. Ejecutar `SparxSolver.exe`
-2. Iniciar sesión si es necesario
-3. Navegar a cualquier ejercicio de Sparx
-4. Clic en "Resolver problema"
-5. Ver solución paso a paso
+1. Ejecutar `sparx_resolver_rust.exe`
+2. Verificar que Chrome está conectado (verde)
+3. Hacer clic en "🔎 DETECTAR CHROME"
+4. Clic en "▶️ ACTIVAR" para modo automático
 
 ## Estructura del proyecto
 ```
 Sparx-resolver/
-├── src/              # Código fuente Python
-├── assets/           # Recursos (iconos, plantillas)
-├── build/            # Archivos de compilación
-├── requirements.txt  # Dependencias Python
-├── SparxSolver.spec  # Configuración PyInstaller
+├── src/              # Código fuente Rust
+├── Cargo.toml        # Dependencias Rust
+├── target/           # Build artifacts (exe incluido)
 └── README.md
 ```
 
 ## Tecnología
-- **Python 3.11** + **PyInstaller** (todo en .exe)
-- **Selenium WebDriver** para automatización Chrome
-- **OpenCV** para detección de problemas
-- **SymPy** para álgebra y cálculo simbólico
-- **Tesseract OCR** + **MathOCR** para ecuaciones
-- **PyTesseract** para reconocimiento de texto
+- **Rust** + **eframe/egui 0.28.1** (GUI moderna)
+- **reqwest** para llamadas HTTP a Chrome DevTools Protocol
+- **serde_json** para parsing JSON
+- **Windows-only** (build MSVC)
 
 ## Building from source
 ```bash
-pip install -r requirements.txt
-pyinstaller SparxSolver.spec
+cargo build --release
+# Output: target/release/sparx_resolver_rust.exe
 ```
 
+## GitHub Releases
+Binarios pre-compilados disponibles en: https://github.com/millachorda/sparx-resolver/releases
+
 ## ⚠️ Limitaciones
-- Algunos tipos de problemas requieren interpretación humana
-- Las pruebas de razonamiento pueden no resolverse automáticamente
-- Sparx puede actualizar su estructura y romper la automatización
+- Solo detecta URL de pestañas Chrome (no automatiza resolución)
+- Requiere Chrome abierto con modo debug
+- No almacena cookies ni credenciales
 
 ## License
- Educational use only - MIT License
+Educational use only - MIT License
+
+## Changelog
+### v1.0.0
+- HUD más natural y minimalista
+- Corregidos warnings del compilador
+- Actualización egui 0.28.1
+- Botones con emojis modernos
