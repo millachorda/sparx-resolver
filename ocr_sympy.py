@@ -1,100 +1,95 @@
 #!/usr/bin/env python3
 """
-Resolución completa: OCR de ecuaciones matemáticas con SymPy.
-Requiere: pip install pytesseract pillow tesseract-ocr (instalar tesseract en el sistema)
+OCR de ecuaciones matemáticas y resolución con SymPy.
+Uso: python ocr_sympy.py <image_path>
+Salida: EQUATION:<expression>, SOLUTION:<result>
 """
+import sys
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr
 from PIL import Image
 import pytesseract
 import re
 
+
 def ocr_equation_from_image(image_path):
     """
     Extrae una ecuación matemática de una imagen usando OCR.
-    Ideal para capturas de problemas de libros, pantallas, etc.
     """
-    print(f"\n--- OCR de imagen: {image_path} ---")
-
-    # Configurar pytesseract para reconocer ecuaciones
-    # --psm 6 asume bloque de texto, --oem 3 es LSTM
-    custom_config = r'--oem 3 --psm 6'
-
-    # Leer imagen y preprocesar para mejor OCR
-    img = Image.open(image_path)
-
-    # OCR principal
-    raw_text = pytesseract.image_to_string(img, config=custom_config)
-    print(f"Texto OCR crudo: {raw_text}")
-
-    # Limpiar y normalizar el texto para expresiones matemáticas
-    # Eliminar caracteres no matemáticos excesivos
-    clean_text = re.sub(r'[^\w\s\^\(\)\-\+=\.\/xyn]', '', raw_text)
-    print(f"Texto limpio: {clean_text}")
-
-    # Intentar parsear como expresión SymPy
     try:
-        expr = parse_expr(clean_text)
-        simplified = sp.simplify(expr)
-        print(f"Expresión Simplificada: {simplified}")
-        return simplified
-    except Exception as e:
-        print(f"Error al parsear: {e}")
-        print("Texto no pudo convertirse a expresión simbólica.")
-        # Intentar extraer la variable principal
-        var_match = re.search(r'[a-zA-Z]', clean_text)
-        if var_match:
-            var = sp.Symbol(var_match.group())
-            try:
-                # Parse solo números si hay = sign
-                if '=' in clean_text:
+        img = Image.open(image_path)
+        custom_config = r'--oem 3 --psm 6'
+        raw_text = pytesseract.image_to_string(img, config=custom_config)
+
+        # Limpiar texto para expresiones matemáticas
+        clean_text = re.sub(r'[^\w\s\^\(\)\-\+=\.\/xyn]', '', raw_text)
+
+        # Intentar parsear como expresión SymPy
+        try:
+            expr = parse_expr(clean_text)
+            simplified = sp.simplify(expr)
+            return str(simplified)
+        except Exception:
+            # Intentar como ecuación
+            if '=' in clean_text:
+                try:
                     parts = clean_text.split('=')
                     left = parse_expr(parts[0].strip())
                     right = parse_expr(parts[1].strip())
                     eq = sp.Eq(left, right)
-                    solutions = sp.solve(eq, var)
-                    print(f"Soluciones para {var}: {solutions}")
-                    return solutions
-            except:
-                pass
+                    return str(eq)
+                except Exception:
+                    return None
+            return None
+    except Exception as e:
+        print(f"Error OCR: {e}", file=sys.stderr)
         return None
 
-def solve_extracted_equation(expr_str):
-    """Resuelve una expresión después de extraerla del OCR."""
-    print(f"\n--- Resolviendo expresión extraída: {expr_str} ---")
+
+def solve_equation(expr_str):
+    """Resuelve una expresión o ecuación."""
     try:
-        if '=' in expr_str:
+        if '=' in expr_str and 'Eq' not in expr_str:
             left, right = expr_str.split('=')
-            eq = sp.Eq(parse_expr(left.strip()), parse_expr(right.strip()))
-            symbols = eq.free_symbols
-            if symbols:
-                var = list(symbols)[0]
+            left = left.strip()
+            right = right.strip()
+            var_matches = re.findall(r'[a-zA-Z]', left + right)
+            if var_matches:
+                var_name = var_matches[0]
+                var = sp.Symbol(var_name)
+                eq = sp.Eq(parse_expr(left), parse_expr(right))
                 solutions = sp.solve(eq, var)
-                print(f"Variable: {var}, Soluciones: {solutions}")
-                return solutions
+                return str(solutions)
         else:
-            # Simplificar si no es ecuación
             expr = parse_expr(expr_str)
-            simplified = sp.simplify(expr)
-            expanded = sp.expand(expr)
-            print(f"Simplificado: {simplified}")
-            print(f"Expandido: {expanded}")
-            return simplified
+            results = []
+            if expr.is_number:
+                return str(expr)
+            for sol in sp.solve(expr):
+                results.append(str(sol))
+            return ', '.join(results) if results else str(expr)
     except Exception as e:
-        print(f"Error: {e}")
-        return None
+        print(f"Error al resolver: {e}", file=sys.stderr)
+        return "Error de resolución"
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: python ocr_sympy.py <image_path>", file=sys.stderr)
+        sys.exit(1)
+
+    image_path = sys.argv[1]
+
+    # OCR de la imagen
+    expr = ocr_equation_from_image(image_path)
+    if expr:
+        print(f"EQUATION:{expr}")
+        solution = solve_equation(expr)
+        print(f"SOLUTION:{solution}")
+    else:
+        print("EQUATION:None")
+        print("SOLUTION:None")
+
 
 if __name__ == "__main__":
-    # Ejemplo directo con SymPy (no requiere OCR ni tesseract instalado)
-    print("=== Ejemplos de SymPy ===")
-    solve_extracted_equation("x**2 - 9 = 0")
-    solve_extracted_equation("2*x + 4 = 10")
-    solve_extracted_equation("x**2 + 5*x + 6")
-
-    print("\n=== NOTA SOBRE OCR ===")
-    print("Para usar OCR real, instala tesseract-ocr en tu sistema:")
-    print("  Windows: choco install tesseract o descarga del installer")
-    print("  macOS: brew install tesseract")
-    print("  Linux: apt-get install tesseract-ocr")
-    print("Luego: pip install pytesseract")
-    print("Ejemplo OCR: ocr_equation_from_image('problem.png')")
+    main()
